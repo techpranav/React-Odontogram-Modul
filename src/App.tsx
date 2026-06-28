@@ -448,6 +448,34 @@ export default function App({
 
             {/* Surfaces tab content (caries + filling surfaces) */}
             <div className={`tab-content ${inspectorTab === "surfaces" ? "active" : ""}`}>
+              {/* 3D-style tooth surface diagram */}
+              <div className="tooth-surface-diagram">
+                <svg width="100%" height="80" viewBox="0 0 200 80" className="surface-svg">
+                  <defs>
+                    <linearGradient id="toothBodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="#f8fafc"/>
+                      <stop offset="50%" stopColor="#e2e8f0"/>
+                      <stop offset="100%" stopColor="#cbd5e1"/>
+                    </linearGradient>
+                    <filter id="innerShadow">
+                      <feOffset dx="0" dy="1"/>
+                      <feGaussianBlur stdDeviation="1"/>
+                      <feComposite operator="out" in="SourceGraphic" result="shadow"/>
+                      <feFlood floodColor="rgba(15,23,42,0.1)"/>
+                      <feComposite operator="in" in2="shadow"/>
+                      <feComposite operator="over" in2="SourceGraphic"/>
+                    </filter>
+                  </defs>
+                  <rect x="25" y="10" width="150" height="60" rx="8" fill="url(#toothBodyGrad)" stroke="#cbd5e1" strokeWidth="1" filter="url(#innerShadow)"/>
+                  <line x1="100" y1="10" x2="100" y2="70" stroke="#94a3b8" strokeWidth=".5" strokeDasharray="2"/>
+                  <line x1="25" y1="40" x2="175" y2="40" stroke="#94a3b8" strokeWidth=".5" strokeDasharray="2"/>
+                  <text x="100" y="7" textAnchor="middle" fontSize="7" fill="#64748b" fontWeight="600">B</text>
+                  <text x="20" y="43" textAnchor="middle" fontSize="7" fill="#64748b" fontWeight="600">M</text>
+                  <text x="100" y="79" textAnchor="middle" fontSize="7" fill="#64748b" fontWeight="600">L</text>
+                  <text x="180" y="43" textAnchor="middle" fontSize="7" fill="#64748b" fontWeight="600">D</text>
+                  <text x="100" y="43" textAnchor="middle" fontSize="7" fill="#94a3b8" fontWeight="500">O</text>
+                </svg>
+              </div>
               <section id="cariesSection" className="card">
                 <div className="card-title card-title-row">
                   <span>{t("caries.title")}</span>

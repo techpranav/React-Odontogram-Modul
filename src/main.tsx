@@ -15,25 +15,34 @@ if (rootEl) {
   );
 }
 
-// Embedded mode: hide chrome and emit events to parent
 if (isEmbedded) {
   document.documentElement.classList.add("odontogram-embedded");
 }
 
-// Host communication via postMessage (when embedded in iframe)
+// ═══════════════════════════════════════════════════════════════════════════
+// Host Communication Bridge (postMessage API for CloudDesk integration)
+// ═══════════════════════════════════════════════════════════════════════════
+
 window.addEventListener("message", (event) => {
   if (event.data?.type === "odontogram:config") {
-    const { darkMode, readOnly, hideChrome } = event.data;
+    const { darkMode, readOnly, hideChrome, language } = event.data;
     if (typeof darkMode === "boolean") {
       document.documentElement.classList.toggle("dark", darkMode);
     }
     if (hideChrome) {
       document.documentElement.classList.add("odontogram-embedded");
+    } else {
+      document.documentElement.classList.remove("odontogram-embedded");
+    }
+    if (typeof readOnly === "boolean") {
+      // Library exposes setReadOnly from App
+      const fn = (window as any).__odontogram_setReadOnly;
+      if (fn) fn(readOnly);
     }
   }
 
   if (event.data?.type === "odontogram:command") {
-    const { command, view, visible, format } = event.data;
+    const { command, view, visible, format, data } = event.data;
 
     if (command === "toggleView") {
       const btnMap: Record<string, string> = {
@@ -72,10 +81,62 @@ window.addEventListener("message", (event) => {
       const btn = document.getElementById("btnSelectNoneChart") as HTMLButtonElement | null;
       if (btn) btn.click();
     }
+
+    // Export chart state as JSON (for CloudDesk persistence)
+    if (command === "getState") {
+      const exportBtn = document.getElementById("btnStatusExport") as HTMLButtonElement | null;
+      if (exportBtn) {
+        // Intercept the download and send data to parent instead
+        const originalCreateElement = document.createElement.bind(document);
+        let intercepted = false;
+        const origCreateObjectURL = URL.createObjectURL;
+        URL.createObjectURL = function(blob: Blob) {
+          if (!intercepted && blob.type === "application/json") {
+            intercepted = true;
+            blob.text().then((text) => {
+              try {
+                const chartData = JSON.parse(text);
+                window.parent.postMessage(
+                  { type: "odontogram:stateExport", data: chartData },
+                  "*"
+                );
+              } catch (e) { /* parsing failed */ }
+            });
+          }
+          URL.createObjectURL = origCreateObjectURL;
+          return origCreateObjectURL(blob);
+        };
+        exportBtn.click();
+        setTimeout(() => { URL.createObjectURL = origCreateObjectURL; }, 500);
+      }
+    }
+
+    // Import chart state from CloudDesk (load persisted data)
+    if (command === "setState" && data) {
+      const importBtn = document.getElementById("btnStatusImport") as HTMLButtonElement | null;
+      if (importBtn) {
+        // Programmatically trigger import with the provided data
+        const jsonStr = JSON.stringify(data);
+        const blob = new Blob([jsonStr], { type: "application/json" });
+        const file = new File([blob], "clouddesk-chart.json", { type: "application/json" });
+        
+        // Find the hidden file input and simulate upload
+        const fileInput = document.querySelector('input[type="file"][accept=".json"]') as HTMLInputElement | null;
+        if (fileInput) {
+          const dt = new DataTransfer();
+          dt.items.add(file);
+          fileInput.files = dt.files;
+          fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      }
+    }
   }
 });
 
-// Emit tooth selection events to parent when embedded
+// ═══════════════════════════════════════════════════════════════════════════
+// Tooth Selection Event Bridge
+// ═══════════════════════════════════════════════════════════════════════════
+
 function setupToothSelectionBridge() {
   const observer = new MutationObserver(() => {
     const activeLabel = document.getElementById("activeToothLabel");
@@ -101,7 +162,6 @@ function setupToothSelectionBridge() {
     }
   }, 100);
 
-  // Also listen to clicks on tooth elements in the grid
   const waitForGrid = setInterval(() => {
     const grid = document.getElementById("toothGrid");
     if (grid) {
@@ -124,9 +184,21 @@ function setupToothSelectionBridge() {
   }, 100);
 }
 
-// Initialize bridge after DOM is ready
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", setupToothSelectionBridge);
-} else {
+// ═══════════════════════════════════════════════════════════════════════════
+// Ready Signal & Initialization
+// ═══════════════════════════════════════════════════════════════════════════
+
+function initBridge() {
   setupToothSelectionBridge();
+  
+  // Signal to parent that odontogram is ready
+  if (window.parent !== window) {
+    window.parent.postMessage({ type: "odontogram:ready" }, "*");
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initBridge);
+} else {
+  initBridge();
 }
