@@ -9,4 +9,9 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  base: '/odontogram/',
+  build: {
+    outDir: 'dist',
+    assetsDir: 'assets',
+  },
 })
