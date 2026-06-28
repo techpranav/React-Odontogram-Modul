@@ -180,8 +180,9 @@ select:hover{
   display:flex;
   flex-direction:column;
 }
+.chart-body{flex:1;overflow:auto;position:relative}
 .chart-header{
-  padding:14px 18px;
+  padding:10px 18px;
   border-bottom:1px solid var(--line);
   display:flex;
   align-items:center;
@@ -189,13 +190,72 @@ select:hover{
   gap:12px;
   background: linear-gradient(180deg, rgba(255,255,255,.6), transparent);
 }
-.chart-title{font-weight:700; font-size:15px; letter-spacing:-.2px}
-.chart-hint{font-size:11px;color:var(--muted); margin-top:3px}
+.chart-header-left{flex-shrink:0}
+.chart-header-center{flex:1;display:flex;justify-content:center}
+.chart-title{font-weight:700; font-size:14px; letter-spacing:-.2px}
+.chart-hint{font-size:10px;color:var(--muted); margin-top:2px}
 .chart-actions{
   display:flex;
   align-items:center;
-  gap:6px;
+  gap:5px;
 }
+/* View toggle */
+.view-toggle{
+  display:inline-flex;
+  border:1px solid var(--line);
+  border-radius:10px;
+  overflow:hidden;
+  background: rgba(0,0,0,.02);
+  box-shadow: var(--shadow-sm);
+}
+.view-toggle-btn{
+  display:flex;align-items:center;gap:5px;
+  padding:6px 14px;
+  font-size:12px;font-weight:600;
+  border:none;background:transparent;
+  color:var(--muted);cursor:pointer;
+  transition:all .15s ease;
+}
+.view-toggle-btn.active{
+  background: linear-gradient(135deg, rgba(99,102,241,.12), rgba(99,102,241,.06));
+  color:var(--accent);
+  box-shadow: inset 0 0 0 1px rgba(99,102,241,.2);
+}
+.view-toggle-btn:hover:not(.active){background:rgba(0,0,0,.04)}
+/* Legend bar */
+.chart-legend{
+  padding:8px 16px;
+  border-top:1px solid var(--line);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  background: linear-gradient(180deg, transparent, rgba(248,250,252,.5));
+  flex-wrap:wrap;
+}
+.legend-items{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:500;color:var(--muted)}
+.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.legend-healthy{background:#10b981}
+.legend-caries{background:#ef4444}
+.legend-restoration{background:#f59e0b}
+.legend-filling{background:#8b5cf6}
+.legend-crown{background:#06b6d4}
+.legend-implant{background:#6366f1}
+.legend-missing{background:#94a3b8}
+.legend-selected{background:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.3)}
+/* Quick tools */
+.quick-tools{display:flex;gap:4px;align-items:center}
+.quick-tool-btn{
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:5px 10px;border:1px solid var(--line);
+  border-radius:8px;background:rgba(0,0,0,.02);
+  color:var(--muted);cursor:pointer;font-size:9px;font-weight:600;
+  transition:all .15s ease;min-width:48px;
+}
+.quick-tool-btn:hover{background:rgba(99,102,241,.06);border-color:rgba(99,102,241,.2);color:var(--accent)}
+.quick-tool-btn svg{opacity:.7}
+.quick-tool-btn:hover svg{opacity:1}
 
 .tooth-grid{
   display:grid;
@@ -356,6 +416,43 @@ select:hover{
 .tooth-tile.occl-hidden{display:none !important}
 .tooth-svg [data-active="0"]{display:none !important}
 
+/* ── Arch View ──────────────────────────────── */
+.tooth-grid.arch-view{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-items:center;
+  gap:2px;
+  padding:20px;
+  position:relative;
+}
+.tooth-grid.arch-view .tooth-label-row{display:contents}
+.tooth-grid.arch-view .tooth-tile{
+  min-height:70px;
+  min-width:42px;
+  max-width:50px;
+  flex:0 0 auto;
+}
+.tooth-grid.arch-view .tooth-tile .tooth-svg{height:80px}
+.tooth-grid.arch-view .tooth-tile .tooth-svg svg{width:48px;height:80px}
+.tooth-grid.arch-view .tooth-label-cell{min-width:42px;max-width:50px;flex:0 0 auto}
+
+/* Brand icon */
+.brand-icon{
+  width:36px;height:36px;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:10px;
+  background: linear-gradient(135deg, rgba(99,102,241,.1), rgba(99,102,241,.05));
+  border:1px solid rgba(99,102,241,.15);
+}
+/* Topbar btn with icon */
+.topbar-btn{display:flex;align-items:center;gap:5px}
+.topbar-btn svg{flex-shrink:0;opacity:.7}
+/* Pill large */
+.pill-lg{font-size:12px;padding:4px 12px}
+/* Button extra small */
+.btn-xs{padding:4px 8px;font-size:10px;border-radius:6px}
+
 .panel{
   background: rgba(255,255,255,.98);
   border:1px solid var(--line);
@@ -367,10 +464,44 @@ select:hover{
   height:100%;
 }
 .panel-header{
-  padding:16px 18px 14px;
-  border-bottom:1px solid var(--line);
+  padding:14px 16px 0;
+  border-bottom:none;
   background: linear-gradient(180deg, rgba(248,250,252,.8), transparent);
 }
+.panel-header-top{margin-bottom:10px}
+.panel-tooth-info{margin-top:6px}
+/* Inspector tabs */
+.inspector-tabs{
+  display:flex;
+  gap:0;
+  border-bottom:1px solid var(--line);
+  margin:0 -16px;
+  padding:0 12px;
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+.inspector-tabs::-webkit-scrollbar{display:none}
+.inspector-tab{
+  padding:8px 12px;
+  font-size:11px;
+  font-weight:600;
+  color:var(--muted);
+  border:none;
+  background:transparent;
+  cursor:pointer;
+  border-bottom:2px solid transparent;
+  transition:all .15s ease;
+  white-space:nowrap;
+}
+.inspector-tab:hover{color:var(--text)}
+.inspector-tab.active{
+  color:var(--accent);
+  border-bottom-color:var(--accent);
+}
+/* Tab content visibility */
+.tab-content{display:none}
+.tab-content.active{display:flex;flex-direction:column;gap:10px;animation:tab-fade .15s ease}
+@keyframes tab-fade{from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)}}
 .select-actions{
   display:flex;
   flex-direction:column;
@@ -771,6 +902,16 @@ select:hover{
 .btn-theme:hover{background: rgba(99,102,241,.08); border-color: rgba(99,102,241,.2)}
 .dark .btn-theme{background: rgba(255,255,255,.04); box-shadow: none}
 .dark .btn-theme:hover{background: rgba(129,140,248,.12)}
+/* Dark mode new components */
+.dark .view-toggle{background:rgba(255,255,255,.03);border-color:var(--line)}
+.dark .view-toggle-btn.active{background:linear-gradient(135deg, rgba(129,140,248,.15), rgba(129,140,248,.08));color:#a5b4fc}
+.dark .chart-legend{background: linear-gradient(180deg, transparent, rgba(15,23,42,.3))}
+.dark .quick-tool-btn{background:rgba(255,255,255,.03);border-color:var(--line)}
+.dark .quick-tool-btn:hover{background:rgba(129,140,248,.08);border-color:rgba(129,140,248,.2);color:#a5b4fc}
+.dark .inspector-tabs{border-bottom-color:var(--line)}
+.dark .inspector-tab:hover{color:var(--text)}
+.dark .inspector-tab.active{color:#a5b4fc;border-bottom-color:#a5b4fc}
+.dark .brand-icon{background:linear-gradient(135deg, rgba(129,140,248,.1), rgba(129,140,248,.05));border-color:rgba(129,140,248,.2)}
 
 /* ── Note icon in label cell ─────────────────── */
 .tooth-note-icon{
@@ -1053,6 +1194,28 @@ select:hover{
 .odon-tour-btn:disabled{opacity:.4; cursor:default}
 .odon-tour-skip{margin-right:auto; background:transparent; color:var(--muted)}
 .odon-tour-next{background: linear-gradient(135deg, rgba(99,102,241,.12), rgba(99,102,241,.06)); border-color:rgba(99,102,241,.3); color:var(--accent)}
+
+/* ── Smooth animations ────────────────────────── */
+@keyframes card-enter{from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)}}
+.card{animation: card-enter .2s ease}
+@keyframes tooth-appear{from{opacity:0;transform:scale(.9)} to{opacity:1;transform:scale(1)}}
+.tooth-tile{animation: tooth-appear .25s ease backwards}
+.tooth-tile:nth-child(1){animation-delay:.01s}
+.tooth-tile:nth-child(2){animation-delay:.02s}
+.tooth-tile:nth-child(3){animation-delay:.03s}
+.tooth-tile:nth-child(4){animation-delay:.04s}
+.tooth-tile:nth-child(5){animation-delay:.05s}
+.tooth-tile:nth-child(6){animation-delay:.06s}
+.tooth-tile:nth-child(7){animation-delay:.07s}
+.tooth-tile:nth-child(8){animation-delay:.08s}
+.tooth-tile:nth-child(9){animation-delay:.09s}
+.tooth-tile:nth-child(10){animation-delay:.1s}
+.tooth-tile:nth-child(11){animation-delay:.11s}
+.tooth-tile:nth-child(12){animation-delay:.12s}
+.tooth-tile:nth-child(13){animation-delay:.13s}
+.tooth-tile:nth-child(14){animation-delay:.14s}
+.tooth-tile:nth-child(15){animation-delay:.15s}
+.tooth-tile:nth-child(16){animation-delay:.16s}
 
 /* ─── Embedded Mode ─── */
 .odontogram-embedded .topbar { display: none !important; }

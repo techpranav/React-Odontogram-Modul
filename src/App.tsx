@@ -78,26 +78,6 @@ const LANGUAGE_OPTIONS: { value: Language; labelKey: string }[] = [
 
 /**
  * Root React component for the Odontogram Editor.
- *
- * Renders the full dental chart UI: top bar with language/numbering/dark-mode
- * controls, the SVG tooth grid, and the right-hand control panel for setting
- * tooth states (caries, fillings, crowns, endo, inflammation, etc.).
- *
- * @example
- * ```tsx
- * // Standalone usage
- * <App />
- *
- * // Controlled by a host application
- * <App
- *   language="en"
- *   onLanguageChange={setLang}
- *   numberingSystem="FDI"
- *   onNumberingChange={setNumbering}
- *   darkMode={isDark}
- *   onDarkModeChange={setDark}
- * />
- * ```
  */
 export default function App({
   language,
@@ -123,8 +103,9 @@ export default function App({
   const exportRef = useRef<HTMLDivElement | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const importRef = useRef<HTMLDivElement | null>(null);
+  const [chartView, setChartView] = useState<"grid" | "arch">("grid");
+  const [inspectorTab, setInspectorTab] = useState<"surfaces" | "conditions" | "restorations" | "periodontal" | "notes">("surfaces");
 
-  // Dark mode: controlled via prop or standalone via internal state
   const [internalDark, setInternalDark] = useState<boolean>(() => {
     if (darkMode !== undefined) return darkMode;
     if (typeof document !== "undefined") return document.documentElement.classList.contains("dark");
@@ -132,7 +113,6 @@ export default function App({
   });
   const isDark = darkMode !== undefined ? darkMode : internalDark;
 
-  // Only manage the .dark class when standalone (no darkMode prop from parent)
   useEffect(() => {
     if (darkMode === undefined) {
       document.documentElement.classList.toggle("dark", isDark);
@@ -169,22 +149,18 @@ export default function App({
     setNumberingSystem(currentNumbering);
   }, [currentNumbering]);
 
-  // Apply custom theme config as CSS custom properties
   useEffect(() => {
     applyThemeConfig(themeRootRef.current, themeConfig);
   }, [themeConfig]);
 
-  // Register plugins when provided or changed
   useEffect(() => {
     registerPlugins(plugins ?? []);
   }, [plugins]);
 
-  // Sync read-only mode
   useEffect(() => {
     setReadOnly(readOnlyProp ?? false);
   }, [readOnlyProp]);
 
-  // Sync notes enabled
   useEffect(() => {
     setNotesEnabled(enableNotes ?? false);
   }, [enableNotes]);
@@ -219,22 +195,31 @@ export default function App({
     <div ref={themeRootRef} className="odontogram-root">
       <header className="topbar">
         <div className="brand">
-          <div className="dot"></div>
+          <div className="brand-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2C8.5 2 6 4 6 7c0 2 .5 4 1 6 .5 2 1.5 5 2.5 7 .5 1 1 2 2.5 2s2-1 2.5-2c1-2 2-5 2.5-7 .5-2 1-4 1-6 0-3-2.5-5-6-5z" fill="url(#toothGrad)" stroke="var(--accent)" strokeWidth="1.5"/>
+              <defs><linearGradient id="toothGrad" x1="6" y1="2" x2="18" y2="22"><stop stopColor="#e0e7ff"/><stop offset="1" stopColor="#c7d2fe"/></linearGradient></defs>
+            </svg>
+          </div>
           <div>
             <div className="title">{t("app.title")}</div>
             <div className="subtitle">{t("app.subtitle")}</div>
           </div>
         </div>
         <div className="topbar-actions">
-          <button className="btn btn-ghost btn-sm" onClick={() => startIntroTour()}>{t("intro.start")}</button>
+          <button className="btn btn-ghost btn-sm topbar-btn" onClick={() => startIntroTour()}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+            {t("intro.start")}
+          </button>
           <div className="topbar-group dropdown" ref={languageRef}>
             <button
-              className="btn btn-ghost btn-sm"
+              className="btn btn-ghost btn-sm topbar-btn"
               onClick={() => setLanguageOpen((open) => !open)}
               aria-haspopup="menu"
               aria-expanded={languageOpen}
             >
-              {t("language.label")}: {t(LANGUAGE_OPTIONS.find((opt) => opt.value === lang)?.labelKey ?? "language.hu")}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              {t(LANGUAGE_OPTIONS.find((opt) => opt.value === lang)?.labelKey ?? "language.hu")}
             </button>
             {languageOpen && (
               <div className="dropdown-menu" role="menu" aria-label={t("language.label")}>
@@ -262,19 +247,19 @@ export default function App({
             aria-label={isDark ? t("theme.light") : t("theme.dark")}
           >
             {isDark ? (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="4"/>
                 <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
               </svg>
             ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
               </svg>
             )}
           </button>
           <div className="topbar-group dropdown" ref={numberingRef}>
             <button
-              className="btn btn-ghost btn-sm"
+              className="btn btn-ghost btn-sm topbar-btn"
               onClick={() => setNumberingOpen((open) => !open)}
               aria-haspopup="menu"
               aria-expanded={numberingOpen}
@@ -306,8 +291,9 @@ export default function App({
           <button id="btnStatusPngExport" hidden aria-hidden="true" tabIndex={-1}>{t("topbar.exportPng")}</button>
           <button id="btnStatusJpgExport" hidden aria-hidden="true" tabIndex={-1}>{t("topbar.exportJpg")}</button>
           <div className="topbar-group dropdown" ref={exportRef}>
-            <button id="btnExportMenu" className="btn btn-ghost btn-sm" onClick={() => setExportOpen((o) => !o)} aria-haspopup="menu" aria-expanded={exportOpen}>
-              {t("topbar.export")} ▾
+            <button id="btnExportMenu" className="btn btn-ghost btn-sm topbar-btn" onClick={() => setExportOpen((o) => !o)} aria-haspopup="menu" aria-expanded={exportOpen}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              {t("topbar.export")}
             </button>
             {exportOpen && (
               <div className="dropdown-menu" role="menu" aria-label={t("topbar.export")}>
@@ -320,8 +306,9 @@ export default function App({
           </div>
           <button id="btnStatusImport" hidden aria-hidden="true" tabIndex={-1}>{t("topbar.importStatus")}</button>
           <div className="topbar-group dropdown" ref={importRef}>
-            <button id="btnImportMenu" className="btn btn-ghost btn-sm" onClick={() => setImportOpen((o) => !o)} aria-haspopup="menu" aria-expanded={importOpen}>
-              {t("topbar.import")} ▾
+            <button id="btnImportMenu" className="btn btn-ghost btn-sm topbar-btn" onClick={() => setImportOpen((o) => !o)} aria-haspopup="menu" aria-expanded={importOpen}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+              {t("topbar.import")}
             </button>
             {importOpen && (
               <div className="dropdown-menu" role="menu" aria-label={t("topbar.import")}>
@@ -337,9 +324,21 @@ export default function App({
       <main className="layout">
         <section className="chart">
           <div className="chart-header">
-            <div>
+            <div className="chart-header-left">
               <div className="chart-title">{t("chart.title")}</div>
               <div className="chart-hint">{t("chart.hint")}</div>
+            </div>
+            <div className="chart-header-center">
+              <div className="view-toggle">
+                <button className={`view-toggle-btn ${chartView === "grid" ? "active" : ""}`} onClick={() => setChartView("grid")}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                  Grid
+                </button>
+                <button className={`view-toggle-btn ${chartView === "arch" ? "active" : ""}`} onClick={() => setChartView("arch")}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22c-4 0-7-2-8-5-1-3-.5-7 1-10s4-5 7-5 5.5 2 7 5 2 7 1 10c-1 3-4 5-8 5z"/></svg>
+                  Arch
+                </button>
+              </div>
             </div>
             <div className="chart-actions">
               <button id="btnOcclView" className="btn btn-toggle btn-icon" aria-pressed="true" title={t("chart.actions.occlusal")} aria-label={t("chart.actions.occlusal")} data-icon-src={iconOcclUrl} data-xline="1"></button>
@@ -351,218 +350,295 @@ export default function App({
               </button>
             </div>
           </div>
-          <div id="toothGrid" className="tooth-grid" aria-label={t("chart.aria.toothGrid")}></div>
+          <div className="chart-body">
+            <div id="toothGrid" className={`tooth-grid ${chartView === "arch" ? "arch-view" : ""}`} aria-label={t("chart.aria.toothGrid")}></div>
+          </div>
+          {/* Legend bar */}
+          <div className="chart-legend">
+            <div className="legend-items">
+              <span className="legend-item"><span className="legend-dot legend-healthy"></span>Healthy</span>
+              <span className="legend-item"><span className="legend-dot legend-caries"></span>Caries</span>
+              <span className="legend-item"><span className="legend-dot legend-restoration"></span>Restoration</span>
+              <span className="legend-item"><span className="legend-dot legend-filling"></span>Filling</span>
+              <span className="legend-item"><span className="legend-dot legend-crown"></span>Crown</span>
+              <span className="legend-item"><span className="legend-dot legend-implant"></span>Implant</span>
+              <span className="legend-item"><span className="legend-dot legend-missing"></span>Missing</span>
+              <span className="legend-item"><span className="legend-dot legend-selected"></span>Selected</span>
+            </div>
+            {/* Quick tools */}
+            <div className="quick-tools">
+              <button className="quick-tool-btn" title="Caries" onClick={() => { const el = document.getElementById("cariesSection"); el?.scrollIntoView({behavior:"smooth"}); }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4m-7.07-3.93 2.83-2.83m8.48-8.48 2.83-2.83M2 12h4m12 0h4m-3.93 7.07-2.83-2.83M6.76 6.76 3.93 3.93"/></svg>
+                <span>Caries</span>
+              </button>
+              <button className="quick-tool-btn" title="Filling" onClick={() => { const el = document.getElementById("fillingSection"); el?.scrollIntoView({behavior:"smooth"}); }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 3v18M3 12h18"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+                <span>Filling</span>
+              </button>
+              <button className="quick-tool-btn" title="Crown" onClick={() => { const el = document.getElementById("crownRow"); el?.scrollIntoView({behavior:"smooth"}); }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M2 20h20M5 20V8l3.5 4L12 4l3.5 8L19 8v12"/></svg>
+                <span>Crown</span>
+              </button>
+              <button className="quick-tool-btn" title="Implant" onClick={() => { const sel = document.getElementById("toothSelect") as HTMLSelectElement; if(sel){sel.value="implant";sel.dispatchEvent(new Event("change",{bubbles:true}))} }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 2v6m0 0-3 2m3-2 3 2M9 10v10a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V10"/></svg>
+                <span>Implant</span>
+              </button>
+              <button className="quick-tool-btn" title="Missing" onClick={() => { const sel = document.getElementById("toothSelect") as HTMLSelectElement; if(sel){sel.value="none";sel.dispatchEvent(new Event("change",{bubbles:true}))} }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                <span>Missing</span>
+              </button>
+              <button className="quick-tool-btn" title="Note" onClick={() => { const grid = document.getElementById("toothGrid"); const active = grid?.querySelector(".tooth-tile.active"); if(active){const ev=new MouseEvent("dblclick",{bubbles:true}); active.dispatchEvent(ev)} }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8m8 4H8m2-8H8"/></svg>
+                <span>Note</span>
+              </button>
+            </div>
+          </div>
         </section>
         <aside className="panel">
           <div className="panel-header">
-            <div>
+            <div className="panel-header-top">
               <div className="panel-title-row">
-                <span className="panel-title">{t("panel.controls")}</span>
+                <span className="panel-title">Tooth Inspector</span>
                 <div className="panel-title-actions">
-                  <button id="btnSelectNone" className="btn btn-ghost btn-icon btn-danger" title={t("panel.clearSelection")} aria-label={t("panel.clearSelection")}>{t("panel.clearSelection")}</button>
+                  <button id="btnSelectNone" className="btn btn-ghost btn-sm btn-danger" title={t("panel.clearSelection")} aria-label={t("panel.clearSelection")}>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                    Clear
+                  </button>
                   <button id="btnToggleControlsCard" className="icon-btn" title={t("actions.collapse", { label: t("panel.controls") })} aria-label={t("actions.collapse", { label: t("panel.controls") })}>
                     <span className="toggle-icon" aria-hidden="true">−</span>
                   </button>
                 </div>
               </div>
-              <div className="panel-subtitle">{t("panel.activeTooth")}: <span id="activeToothLabel" className="pill">{t("selection.none")}</span></div>
-              <div id="controlsActions" className="panel-subtitle select-actions">
-                <div className="select-actions-row">
-                  <button id="btnSelectAll" className="btn btn-ghost btn-icon" title={t("panel.selectActions.all")}>{t("panel.selectActions.all")}</button>
-                  <button id="btnSelectAllPresent" className="btn btn-ghost btn-icon fade-toggle" title={t("panel.selectActions.present")}>{t("panel.selectActions.present")}</button>
-                  <button id="btnSelectPermanent" className="btn btn-ghost btn-icon fade-toggle" title={t("panel.selectActions.permanent")}>{t("panel.selectActions.permanent")}</button>
-                  <button id="btnSelectMilk" className="btn btn-ghost btn-icon fade-toggle" title={t("panel.selectActions.milk")}>{t("panel.selectActions.milk")}</button>
-                  <button id="btnSelectImplants" className="btn btn-ghost btn-icon fade-toggle" title={t("panel.selectActions.implants")}>{t("panel.selectActions.implants")}</button>
-                  <button id="btnSelectAllMissing" className="btn btn-ghost btn-icon fade-toggle" title={t("panel.selectActions.missing")}>{t("panel.selectActions.missing")}</button>
-                </div>
-                <div className="select-actions-row">
-                  <button id="btnSelectUpper" className="btn btn-ghost btn-icon" title={t("panel.selectActions.upper")}>{t("panel.selectActions.upper")}</button>
-                  <button id="btnSelectUpperFront" className="btn btn-ghost btn-icon" title={t("panel.selectActions.upperFront")}>{t("panel.selectActions.upperFront")}</button>
-                  <button id="btnSelectUpperMolar" className="btn btn-ghost btn-icon" title={t("panel.selectActions.upperMolar")}>{t("panel.selectActions.upperMolar")}</button>
-                  <button id="btnSelectLower" className="btn btn-ghost btn-icon" title={t("panel.selectActions.lower")}>{t("panel.selectActions.lower")}</button>
-                  <button id="btnSelectLowerFront" className="btn btn-ghost btn-icon" title={t("panel.selectActions.lowerFront")}>{t("panel.selectActions.lowerFront")}</button>
-                  <button id="btnSelectLowerMolar" className="btn btn-ghost btn-icon" title={t("panel.selectActions.lowerMolar")}>{t("panel.selectActions.lowerMolar")}</button>
-                </div>
+              <div className="panel-tooth-info">
+                <span id="activeToothLabel" className="pill pill-lg">{t("selection.none")}</span>
               </div>
             </div>
-            <div id="warnings" className="warnings"></div>
+            {/* Inspector tabs */}
+            <div className="inspector-tabs">
+              <button className={`inspector-tab ${inspectorTab === "surfaces" ? "active" : ""}`} onClick={() => setInspectorTab("surfaces")}>Surfaces</button>
+              <button className={`inspector-tab ${inspectorTab === "conditions" ? "active" : ""}`} onClick={() => setInspectorTab("conditions")}>Conditions</button>
+              <button className={`inspector-tab ${inspectorTab === "restorations" ? "active" : ""}`} onClick={() => setInspectorTab("restorations")}>Restorations</button>
+              <button className={`inspector-tab ${inspectorTab === "periodontal" ? "active" : ""}`} onClick={() => setInspectorTab("periodontal")}>Periodontal</button>
+              <button className={`inspector-tab ${inspectorTab === "notes" ? "active" : ""}`} onClick={() => setInspectorTab("notes")}>Notes</button>
+            </div>
           </div>
 
           <div className="panel-body">
-            <section className="card" id="statusCard">
-              <div className="card-title card-title-row">
-                <span>{t("status.title")}</span>
-                <button id="btnToggleStatusCard" className="icon-btn" title={t("actions.collapse", { label: t("status.title") })} aria-label={t("actions.collapse", { label: t("status.title") })}>
-                  <span className="toggle-icon" aria-hidden="true">−</span>
-                </button>
+            {/* Selection actions - always visible */}
+            <div id="controlsActions" className="select-actions">
+              <div className="select-actions-row">
+                <button id="btnSelectAll" className="btn btn-ghost btn-xs" title={t("panel.selectActions.all")}>{t("panel.selectActions.all")}</button>
+                <button id="btnSelectAllPresent" className="btn btn-ghost btn-xs fade-toggle" title={t("panel.selectActions.present")}>{t("panel.selectActions.present")}</button>
+                <button id="btnSelectPermanent" className="btn btn-ghost btn-xs fade-toggle" title={t("panel.selectActions.permanent")}>{t("panel.selectActions.permanent")}</button>
+                <button id="btnSelectMilk" className="btn btn-ghost btn-xs fade-toggle" title={t("panel.selectActions.milk")}>{t("panel.selectActions.milk")}</button>
+                <button id="btnSelectImplants" className="btn btn-ghost btn-xs fade-toggle" title={t("panel.selectActions.implants")}>{t("panel.selectActions.implants")}</button>
+                <button id="btnSelectAllMissing" className="btn btn-ghost btn-xs fade-toggle" title={t("panel.selectActions.missing")}>{t("panel.selectActions.missing")}</button>
               </div>
-              <div className="row status-actions" id="statusCardBody">
-                <button id="btnResetAll" className="btn btn-ghost btn-sm">{t("status.resetAll")}</button>
-                <button id="btnPrimaryDentition" className="btn btn-ghost btn-sm">{t("status.primaryDentition")}</button>
-                <button id="btnMixedDentition" className="btn btn-ghost btn-sm">{t("status.mixedDentition")}</button>
-                <button id="btnEdentulous" className="btn btn-toggle btn-sm" aria-pressed="false">{t("status.edentulous")}</button>
+              <div className="select-actions-row">
+                <button id="btnSelectUpper" className="btn btn-ghost btn-xs" title={t("panel.selectActions.upper")}>{t("panel.selectActions.upper")}</button>
+                <button id="btnSelectUpperFront" className="btn btn-ghost btn-xs" title={t("panel.selectActions.upperFront")}>{t("panel.selectActions.upperFront")}</button>
+                <button id="btnSelectUpperMolar" className="btn btn-ghost btn-xs" title={t("panel.selectActions.upperMolar")}>{t("panel.selectActions.upperMolar")}</button>
+                <button id="btnSelectLower" className="btn btn-ghost btn-xs" title={t("panel.selectActions.lower")}>{t("panel.selectActions.lower")}</button>
+                <button id="btnSelectLowerFront" className="btn btn-ghost btn-xs" title={t("panel.selectActions.lowerFront")}>{t("panel.selectActions.lowerFront")}</button>
+                <button id="btnSelectLowerMolar" className="btn btn-ghost btn-xs" title={t("panel.selectActions.lowerMolar")}>{t("panel.selectActions.lowerMolar")}</button>
               </div>
-              <div className="row status-extra-row">
-                <span>{t("status.extraLabel")}</span>
-                <select id="statusExtraSelect"></select>
-                <button id="statusExtraApply" className="btn btn-ghost btn-sm">{t("status.extraApply")}</button>
-              </div>
-            </section>
+            </div>
 
-            <section className="card">
-              <div className="card-title card-title-row">
-                <span>{t("tooth.title")}</span>
-                <button id="btnResetTooth" className="btn btn-ghost btn-sm" title={t("tooth.resetTitle")} aria-label={t("tooth.resetTitle")}>{t("tooth.reset")}</button>
-              </div>
-              <div className="row">
-                <span>{t("tooth.baseLabel")}</span>
-                <select id="toothSelect"></select>
-              </div>
-              <div id="bridgeUnitRow" className="row">
-                <span>{t("tooth.bridgeLabel")}</span>
-                <select id="bridgeUnitSelect"></select>
-              </div>
-              <label id="extractionRow" className="row">
-                <input type="checkbox" id="extractionWound" />
-                <span>{t("tooth.extractionWound")}</span>
-              </label>
-              <label id="missingClosedRow" className="row">
-                <input type="checkbox" id="missingClosed" />
-                <span>{t("tooth.missingClosed")}</span>
-              </label>
-              <div id="crownRow" className="row">
-                <span>{t("tooth.crownLabel")}</span>
-                <select id="crownSelect"></select>
-              </div>
-              <div id="brokenCrownRow" className="row inline-checks contact-row">
-                <label>
-                  <input type="checkbox" id="brokenMesial" />
-                  <span>{t("tooth.broken.mesial")}</span>
-                </label>
-                <label>
-                  <input type="checkbox" id="brokenIncisal" />
-                  <span>{t("tooth.broken.incisal")}</span>
-                </label>
-                <label>
-                  <input type="checkbox" id="brokenDistal" />
-                  <span>{t("tooth.broken.distal")}</span>
-                </label>
-              </div>
-              <div id="contactPointRow" className="row inline-checks contact-row">
-                <label>
-                  <input type="checkbox" id="contactMesial" />
-                  <span>{t("tooth.contact.mesialMissing")}</span>
-                </label>
-                <label>
-                  <input type="checkbox" id="contactDistal" />
-                  <span>{t("tooth.contact.distalMissing")}</span>
-                </label>
-              </div>
-              <div id="bruxismRow" className="row inline-checks bruxism-row">
-                <label>
-                  <input type="checkbox" id="bruxismWear" />
-                  <span>{t("tooth.bruxism.edgeWear")}</span>
-                </label>
-                <label>
-                  <input type="checkbox" id="bruxismNeckWear" />
-                  <span>{t("tooth.bruxism.neckWear")}</span>
-                </label>
-              </div>
-              <div id="crownActionsRow" className="row inline-checks bridge-actions-row">
-                <label id="bridgePillarRow" className="inline-check">
-                  <input type="checkbox" id="bridgePillar" />
-                  <span>{t("tooth.bridgePillar")}</span>
-                </label>
-                <label id="extractionPlanRow" className="inline-check">
-                  <input type="checkbox" id="extractionPlan" />
-                  <span>{t("tooth.extractionPlan")}</span>
-                </label>
-              </div>
-              <label id="crownReplaceRow" className="row">
-                <input type="checkbox" id="crownReplace" />
-                <span>{t("tooth.crownReplace")}</span>
-              </label>
-              <label id="crownNeededRow" className="row">
-                <input type="checkbox" id="crownNeeded" />
-                <span>{t("tooth.crownNeeded")}</span>
-              </label>
-            </section>
+            <div id="warnings" className="warnings"></div>
 
-            <section id="cariesSection" className="card">
-              <div className="card-title card-title-row">
-                <span>{t("caries.title")}</span>
-                <button id="btnToggleCariesCard" className="icon-btn" title={t("actions.collapse", { label: t("caries.title") })} aria-label={t("actions.collapse", { label: t("caries.title") })}>
-                  <span className="toggle-icon" aria-hidden="true">−</span>
-                </button>
-              </div>
-              <div className="hint">{t("caries.hint")}</div>
-              <div id="cariesChecks"></div>
-              <div id="cariesSubcrownRow" className="check-grid subcrown-row"></div>
-            </section>
+            {/* Surfaces tab content (caries + filling surfaces) */}
+            <div className={`tab-content ${inspectorTab === "surfaces" ? "active" : ""}`}>
+              <section id="cariesSection" className="card">
+                <div className="card-title card-title-row">
+                  <span>{t("caries.title")}</span>
+                  <button id="btnToggleCariesCard" className="icon-btn" title={t("actions.collapse", { label: t("caries.title") })} aria-label={t("actions.collapse", { label: t("caries.title") })}>
+                    <span className="toggle-icon" aria-hidden="true">−</span>
+                  </button>
+                </div>
+                <div className="hint">{t("caries.hint")}</div>
+                <div id="cariesChecks"></div>
+                <div id="cariesSubcrownRow" className="check-grid subcrown-row"></div>
+              </section>
 
-            <section id="fillingSection" className="card">
-              <div className="card-title card-title-row">
-                <span>{t("filling.title")}</span>
-                <button id="btnToggleFillingCard" className="icon-btn" title={t("actions.collapse", { label: t("filling.title") })} aria-label={t("actions.collapse", { label: t("filling.title") })}>
-                  <span className="toggle-icon" aria-hidden="true">−</span>
-                </button>
-              </div>
-              <div className="row">
-                <span>{t("filling.typeLabel")}</span>
-                <select id="fillingSelect"></select>
-              </div>
-              <div id="fillingSurfaceChecks" className="check-grid hidden"></div>
-              <label id="fissureSealingRow" className="row fissure-row">
-                <input type="checkbox" id="fissureSealing" />
-                <span>{t("filling.fissureSealing")}</span>
-              </label>
-            </section>
-
-            <section id="endoSection" className="card">
-              <div className="card-title card-title-row">
-                <span>{t("endo.title")}</span>
-                <button id="btnToggleEndoCard" className="icon-btn" title={t("actions.collapse", { label: t("endo.title") })} aria-label={t("actions.collapse", { label: t("endo.title") })}>
-                  <span className="toggle-icon" aria-hidden="true">−</span>
-                </button>
-              </div>
-              <div className="hint">{t("endo.hint")}</div>
-              <div className="row">
-                <select id="endoSelect"></select>
-              </div>
-              <div className="row inline-checks">
-                <label>
-                  <input type="checkbox" id="pulpInflam" />
-                  <span>{t("endo.pulpitis")}</span>
+              <section id="fillingSection" className="card">
+                <div className="card-title card-title-row">
+                  <span>{t("filling.title")}</span>
+                  <button id="btnToggleFillingCard" className="icon-btn" title={t("actions.collapse", { label: t("filling.title") })} aria-label={t("actions.collapse", { label: t("filling.title") })}>
+                    <span className="toggle-icon" aria-hidden="true">−</span>
+                  </button>
+                </div>
+                <div className="row">
+                  <span>{t("filling.typeLabel")}</span>
+                  <select id="fillingSelect"></select>
+                </div>
+                <div id="fillingSurfaceChecks" className="check-grid hidden"></div>
+                <label id="fissureSealingRow" className="row fissure-row">
+                  <input type="checkbox" id="fissureSealing" />
+                  <span>{t("filling.fissureSealing")}</span>
                 </label>
-                <label>
-                  <input type="checkbox" id="endoResection" />
-                  <span>{t("endo.resection")}</span>
-                </label>
-                <label>
-                  <input type="checkbox" id="parapulpalPin" />
-                  <span>{t("endo.parapulpalPin")}</span>
-                </label>
-              </div>
-            </section>
+              </section>
+            </div>
 
-            <section id="inflammationSection" className="card">
-              <div className="card-title card-title-row">
-                <span>{t("inflammation.title")}</span>
-                <button id="btnToggleInflammationCard" className="icon-btn" title={t("actions.collapse", { label: t("inflammation.title") })} aria-label={t("actions.collapse", { label: t("inflammation.title") })}>
-                  <span className="toggle-icon" aria-hidden="true">−</span>
-                </button>
-              </div>
-              <div id="mobilityRow" className="row">
-                <span>{t("inflammation.mobilityLabel")}</span>
-                <select id="mobilitySelect"></select>
-              </div>
-              <div id="modsChecks" className="check-grid"></div>
-              <div id="periapicalTypeRow" className="row hidden">
-                <span>{t("periapical.typeLabel")}</span>
-                <select id="periapicalTypeSelect"></select>
-              </div>
-            </section>
+            {/* Conditions tab content (tooth details + statuses) */}
+            <div className={`tab-content ${inspectorTab === "conditions" ? "active" : ""}`}>
+              <section className="card" id="statusCard">
+                <div className="card-title card-title-row">
+                  <span>{t("status.title")}</span>
+                  <button id="btnToggleStatusCard" className="icon-btn" title={t("actions.collapse", { label: t("status.title") })} aria-label={t("actions.collapse", { label: t("status.title") })}>
+                    <span className="toggle-icon" aria-hidden="true">−</span>
+                  </button>
+                </div>
+                <div className="row status-actions" id="statusCardBody">
+                  <button id="btnResetAll" className="btn btn-ghost btn-sm">{t("status.resetAll")}</button>
+                  <button id="btnPrimaryDentition" className="btn btn-ghost btn-sm">{t("status.primaryDentition")}</button>
+                  <button id="btnMixedDentition" className="btn btn-ghost btn-sm">{t("status.mixedDentition")}</button>
+                  <button id="btnEdentulous" className="btn btn-toggle btn-sm" aria-pressed="false">{t("status.edentulous")}</button>
+                </div>
+                <div className="row status-extra-row">
+                  <span>{t("status.extraLabel")}</span>
+                  <select id="statusExtraSelect"></select>
+                  <button id="statusExtraApply" className="btn btn-ghost btn-sm">{t("status.extraApply")}</button>
+                </div>
+              </section>
 
+              <section className="card">
+                <div className="card-title card-title-row">
+                  <span>{t("tooth.title")}</span>
+                  <button id="btnResetTooth" className="btn btn-ghost btn-sm" title={t("tooth.resetTitle")} aria-label={t("tooth.resetTitle")}>{t("tooth.reset")}</button>
+                </div>
+                <div className="row">
+                  <span>{t("tooth.baseLabel")}</span>
+                  <select id="toothSelect"></select>
+                </div>
+                <div id="bridgeUnitRow" className="row">
+                  <span>{t("tooth.bridgeLabel")}</span>
+                  <select id="bridgeUnitSelect"></select>
+                </div>
+                <label id="extractionRow" className="row">
+                  <input type="checkbox" id="extractionWound" />
+                  <span>{t("tooth.extractionWound")}</span>
+                </label>
+                <label id="missingClosedRow" className="row">
+                  <input type="checkbox" id="missingClosed" />
+                  <span>{t("tooth.missingClosed")}</span>
+                </label>
+                <div id="crownRow" className="row">
+                  <span>{t("tooth.crownLabel")}</span>
+                  <select id="crownSelect"></select>
+                </div>
+                <div id="brokenCrownRow" className="row inline-checks contact-row">
+                  <label>
+                    <input type="checkbox" id="brokenMesial" />
+                    <span>{t("tooth.broken.mesial")}</span>
+                  </label>
+                  <label>
+                    <input type="checkbox" id="brokenIncisal" />
+                    <span>{t("tooth.broken.incisal")}</span>
+                  </label>
+                  <label>
+                    <input type="checkbox" id="brokenDistal" />
+                    <span>{t("tooth.broken.distal")}</span>
+                  </label>
+                </div>
+                <div id="contactPointRow" className="row inline-checks contact-row">
+                  <label>
+                    <input type="checkbox" id="contactMesial" />
+                    <span>{t("tooth.contact.mesialMissing")}</span>
+                  </label>
+                  <label>
+                    <input type="checkbox" id="contactDistal" />
+                    <span>{t("tooth.contact.distalMissing")}</span>
+                  </label>
+                </div>
+                <div id="bruxismRow" className="row inline-checks bruxism-row">
+                  <label>
+                    <input type="checkbox" id="bruxismWear" />
+                    <span>{t("tooth.bruxism.edgeWear")}</span>
+                  </label>
+                  <label>
+                    <input type="checkbox" id="bruxismNeckWear" />
+                    <span>{t("tooth.bruxism.neckWear")}</span>
+                  </label>
+                </div>
+                <div id="crownActionsRow" className="row inline-checks bridge-actions-row">
+                  <label id="bridgePillarRow" className="inline-check">
+                    <input type="checkbox" id="bridgePillar" />
+                    <span>{t("tooth.bridgePillar")}</span>
+                  </label>
+                  <label id="extractionPlanRow" className="inline-check">
+                    <input type="checkbox" id="extractionPlan" />
+                    <span>{t("tooth.extractionPlan")}</span>
+                  </label>
+                </div>
+                <label id="crownReplaceRow" className="row">
+                  <input type="checkbox" id="crownReplace" />
+                  <span>{t("tooth.crownReplace")}</span>
+                </label>
+                <label id="crownNeededRow" className="row">
+                  <input type="checkbox" id="crownNeeded" />
+                  <span>{t("tooth.crownNeeded")}</span>
+                </label>
+              </section>
+            </div>
+
+            {/* Restorations tab content (endo) */}
+            <div className={`tab-content ${inspectorTab === "restorations" ? "active" : ""}`}>
+              <section id="endoSection" className="card">
+                <div className="card-title card-title-row">
+                  <span>{t("endo.title")}</span>
+                  <button id="btnToggleEndoCard" className="icon-btn" title={t("actions.collapse", { label: t("endo.title") })} aria-label={t("actions.collapse", { label: t("endo.title") })}>
+                    <span className="toggle-icon" aria-hidden="true">−</span>
+                  </button>
+                </div>
+                <div className="hint">{t("endo.hint")}</div>
+                <div className="row">
+                  <select id="endoSelect"></select>
+                </div>
+                <div className="row inline-checks">
+                  <label>
+                    <input type="checkbox" id="pulpInflam" />
+                    <span>{t("endo.pulpitis")}</span>
+                  </label>
+                  <label>
+                    <input type="checkbox" id="endoResection" />
+                    <span>{t("endo.resection")}</span>
+                  </label>
+                  <label>
+                    <input type="checkbox" id="parapulpalPin" />
+                    <span>{t("endo.parapulpalPin")}</span>
+                  </label>
+                </div>
+              </section>
+            </div>
+
+            {/* Periodontal tab content (inflammation) */}
+            <div className={`tab-content ${inspectorTab === "periodontal" ? "active" : ""}`}>
+              <section id="inflammationSection" className="card">
+                <div className="card-title card-title-row">
+                  <span>{t("inflammation.title")}</span>
+                  <button id="btnToggleInflammationCard" className="icon-btn" title={t("actions.collapse", { label: t("inflammation.title") })} aria-label={t("actions.collapse", { label: t("inflammation.title") })}>
+                    <span className="toggle-icon" aria-hidden="true">−</span>
+                  </button>
+                </div>
+                <div id="mobilityRow" className="row">
+                  <span>{t("inflammation.mobilityLabel")}</span>
+                  <select id="mobilitySelect"></select>
+                </div>
+                <div id="modsChecks" className="check-grid"></div>
+                <div id="periapicalTypeRow" className="row hidden">
+                  <span>{t("periapical.typeLabel")}</span>
+                  <select id="periapicalTypeSelect"></select>
+                </div>
+              </section>
+            </div>
+
+            {/* Notes tab content placeholder */}
+            <div className={`tab-content ${inspectorTab === "notes" ? "active" : ""}`}>
+              <div className="card">
+                <div className="card-title">Notes</div>
+                <div className="hint">Double-click a tooth in the chart to add or edit a note. Notes are saved with the chart data.</div>
+              </div>
+            </div>
           </div>
         </aside>
       </main>
